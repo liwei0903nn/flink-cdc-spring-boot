@@ -7,6 +7,7 @@ import com.leon.flinkcdc.core.CdcEvent;
 import com.leon.flinkcdc.core.EntityListener;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.cdc.connectors.mysql.source.MySqlSource;
+import org.apache.flink.cdc.connectors.mysql.source.MySqlSourceBuilder;
 import org.apache.flink.streaming.api.datastream.DataStreamSource;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 import org.apache.flink.streaming.api.functions.sink.SinkFunction;
@@ -117,16 +118,20 @@ public class FlinkCdcEngine implements SmartLifecycle {
         String[] databases = mysql.getDatabaseList().split(",");
         String[] tables = mysql.getTableList().split(",");
 
-        MySqlSource<CdcEvent> source = MySqlSource.<CdcEvent>builder()
+        MySqlSourceBuilder<CdcEvent> builder = MySqlSource.<CdcEvent>builder()
                 .hostname(mysql.getHostname())
                 .port(mysql.getPort())
                 .databaseList(databases)
                 .tableList(tables)
                 .username(mysql.getUsername())
                 .password(mysql.getPassword())
-                .serverId(String.valueOf(mysql.getServerId()))
-                .deserializer(new CdcEventDeserializer())
-                .build();
+                .deserializer(new CdcEventDeserializer());
+
+        if (mysql.getServerId() != null) {
+            builder.serverId(String.valueOf(mysql.getServerId()));
+        }
+
+        MySqlSource<CdcEvent> source = builder.build();
 
         DataStreamSource<CdcEvent> stream = env.fromSource(
                 source, WatermarkStrategy.noWatermarks(), "MySQL CDC Source");

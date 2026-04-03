@@ -57,7 +57,7 @@ public class FlinkCdcProperties {
         private String password;
         private String databaseList;
         private String tableList;
-        private int serverId = 6400;
+        private Integer serverId;
     }
 
     @Data
